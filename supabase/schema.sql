@@ -426,6 +426,7 @@ insert into public.settings (key, value) values
   ('delivery', '{"inside_dhaka":70,"outside_dhaka":130,"free_min_kg":2,"free_min_amount":0}'),
   ('fraud', '{"enabled":true,"max_orders_per_day":3,"min_address_length":8,"blocked_phones":[],"block_message":""}'),
   ('pixel', '{"pixel_id":""}'),
+  ('tiktok', '{"base_code":""}'),
   ('gtm', '{"container_id":""}'),
   ('css', '{"css":""}'),
   ('landing', '{}')

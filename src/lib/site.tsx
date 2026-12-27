@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { proxify, supabase } from './supabase';
+import { injectTiktok, parseTiktokPixelIds, trackTiktok } from './tiktok';
 import {
   DEFAULT_BANNERS,
   DEFAULT_CATEGORIES,
@@ -32,6 +33,7 @@ export interface SiteData {
   reviews: Review[];
   pixelId: string;
   gtmId: string;
+  tiktokIds: string[];
   customCss: string;
   loading: boolean;
 }
@@ -47,6 +49,7 @@ const initial: SiteData = {
   reviews: DEFAULT_REVIEWS,
   pixelId: '',
   gtmId: '',
+  tiktokIds: [],
   customCss: '',
   loading: !!supabase,
 };
@@ -96,6 +99,7 @@ export async function loadSiteData(): Promise<SiteData> {
     reviews: reviews.data ?? [],
     pixelId: String(s.pixel?.pixel_id ?? '').trim(),
     gtmId: String(s.gtm?.container_id ?? '').trim(),
+    tiktokIds: parseTiktokPixelIds(String(s.tiktok?.base_code ?? '')),
     customCss: String(s.css?.css ?? ''),
     loading: false,
   });
@@ -155,7 +159,37 @@ function injectTracking(pixelId: string, gtmId: string) {
   }
 }
 
-export function trackPurchase(order: { order_number: string; total: number; items: { id: string; quantity: number }[] }) {
+type TrackedItem = { id: string; name: string; price: number; quantity: number };
+
+const tiktokContents = (items: TrackedItem[]) =>
+  items.map((i) => ({
+    content_id: i.id,
+    content_type: 'product',
+    content_name: i.name,
+    quantity: i.quantity,
+    price: Number(i.price),
+  }));
+
+const cookie = (name: string) => document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`))?.[1];
+
+/** Sends the same Purchase through our server too, so it still counts when the browser pixel is blocked. */
+function sendServerPurchase(orderId: string) {
+  const fbclid = new URLSearchParams(window.location.search).get('fbclid');
+  fetch('/api/meta', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    keepalive: true,
+    body: JSON.stringify({
+      action: 'purchase',
+      order_id: orderId,
+      url: window.location.href,
+      fbp: cookie('_fbp'),
+      fbc: cookie('_fbc') || (fbclid ? `fb.1.${Date.now()}.${fbclid}` : undefined),
+    }),
+  }).catch(() => undefined);
+}
+
+export function trackPurchase(order: { id: string; order_number: string; total: number; items: TrackedItem[] }) {
   window.fbq?.('track', 'Purchase', {
     value: order.total,
     currency: 'BDT',
@@ -163,14 +197,25 @@ export function trackPurchase(order: { order_number: string; total: number; item
     content_type: 'product',
     num_items: order.items.reduce((s, i) => s + i.quantity, 0),
   }, { eventID: order.order_number });
+  sendServerPurchase(order.id);
+  trackTiktok(
+    'Purchase',
+    {
+      contents: tiktokContents(order.items),
+      value: Number(order.total),
+      currency: 'BDT',
+    },
+    { event_id: order.order_number }
+  );
   window.dataLayer?.push({
     event: 'purchase',
     ecommerce: { transaction_id: order.order_number, value: order.total, currency: 'BDT' },
   });
 }
 
-export function trackInitiateCheckout() {
+export function trackInitiateCheckout(items: TrackedItem[], total: number) {
   window.fbq?.('track', 'InitiateCheckout');
+  trackTiktok('InitiateCheckout', items.length ? { contents: tiktokContents(items), value: Number(total), currency: 'BDT' } : {});
   window.dataLayer?.push({ event: 'begin_checkout' });
 }
 
@@ -189,7 +234,10 @@ export const SiteProvider: React.FC<{ children: React.ReactNode; tracking?: bool
 
   useEffect(() => {
     applyTheme(data);
-    if (tracking && !data.loading) injectTracking(data.pixelId, data.gtmId);
+    if (tracking && !data.loading) {
+      injectTracking(data.pixelId, data.gtmId);
+      injectTiktok(data.tiktokIds);
+    }
   }, [data, tracking]);
 
   return <SiteContext.Provider value={data}>{children}</SiteContext.Provider>;

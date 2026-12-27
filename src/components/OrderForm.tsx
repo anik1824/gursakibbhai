@@ -136,7 +136,7 @@ export const OrderForm: React.FC<OrderFormProps> = ({ onOrderSuccess, picked }) 
   const markStarted = () => {
     if (!checkoutTracked.current) {
       checkoutTracked.current = true;
-      trackInitiateCheckout();
+      trackInitiateCheckout(selected, totals.total);
     }
   };
 

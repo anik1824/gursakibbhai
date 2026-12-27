@@ -39,9 +39,9 @@ export function useCatalog(): Catalog {
   return c;
 }
 
-export async function courierRequest(body: Record<string, unknown>) {
+async function adminRequest(path: string, body: Record<string, unknown>) {
   const { data } = await supabase!.auth.getSession();
-  const res = await fetch('/api/steadfast', {
+  const res = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token ?? ''}` },
     body: JSON.stringify(body),
@@ -50,6 +50,9 @@ export async function courierRequest(body: Record<string, unknown>) {
   if (!res.ok) throw new Error(json.error || `Error ${res.status}`);
   return json;
 }
+
+export const courierRequest = (body: Record<string, unknown>) => adminRequest('/api/steadfast', body);
+export const metaRequest = (body: Record<string, unknown>) => adminRequest('/api/meta', body);
 
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);

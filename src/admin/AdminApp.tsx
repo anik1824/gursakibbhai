@@ -21,7 +21,7 @@ import Delivery from './pages/Delivery';
 import Landing from './pages/Landing';
 import Reviews from './pages/Reviews';
 import SiteSettings from './pages/SiteSettings';
-import { PixelPage, GtmPage } from './pages/Tracking';
+import { PixelPage, TiktokPage, GtmPage } from './pages/Tracking';
 import CustomCss from './pages/CustomCss';
 import UsersPage from './pages/Users';
 
@@ -41,6 +41,7 @@ const PAGES: Record<string, React.FC> = {
   reviews: Reviews,
   settings: SiteSettings,
   pixel: PixelPage,
+  tiktok: TiktokPage,
   gtm: GtmPage,
   css: CustomCss,
   users: UsersPage,
