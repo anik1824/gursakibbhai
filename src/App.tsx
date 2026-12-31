@@ -8,7 +8,6 @@ import { ReviewsSection } from './components/ReviewsSection';
 import { OrderForm } from './components/OrderForm';
 import { OrderSuccessModal } from './components/OrderSuccessModal';
 import { FaqSection } from './components/FaqSection';
-import { StickyBottomBar } from './components/StickyBottomBar';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { useSite } from './lib/site';
 import { GurPackage, Order } from './types';
@@ -17,9 +16,6 @@ export default function App() {
   const { packages, landing } = useSite();
   const [picked, setPicked] = useState<{ id: string; n: number } | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
-
-  const selectedPackage =
-    packages.find((p) => p.id === picked?.id) || packages.find((p) => p.is_popular) || packages[0];
 
   const scrollToOrderForm = () => document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
 
@@ -32,7 +28,7 @@ export default function App() {
     <div className="min-h-screen bg-[var(--c-bg)] text-[#2C1810] flex flex-col selection:bg-[var(--c-accent)] selection:text-white overflow-x-hidden">
       <Header onScrollToOrder={scrollToOrderForm} />
 
-      <main className="flex-1 pb-28 sm:pb-8">
+      <main className="flex-1 pb-8">
         <Hero onScrollToOrder={scrollToOrderForm} />
 
         {packages.length > 0 && (
@@ -73,7 +69,6 @@ export default function App() {
       </main>
 
       <FloatingWhatsApp />
-      <StickyBottomBar selectedPackage={selectedPackage} onScrollToOrder={scrollToOrderForm} />
       <OrderSuccessModal
         order={confirmedOrder}
         onClose={() => setConfirmedOrder(null)}
